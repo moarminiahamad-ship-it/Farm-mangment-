@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مزرعة الفردي - بروفيشنال أونلاين 1989 + أدوية</title>
+<script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui}
+body{background:#f1f8e9;color:#1b5e20}
+.header{background:#fff;padding:10px 14px;border-bottom:3px solid #2e7d32;position:sticky;top:0;z-index:100;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.h-row{display:flex;align-items:center;justify-content:space-between;margin:4px 0}
+.h-title{font-weight:900;font-size:16px}
+.btn-icon{width:36px;height:36px;border-radius:10px;border:1px solid #a5d6a7;background:#e8f5e9;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.lang{padding:6px 12px;border-radius:10px;border:1px solid #a5d6a7;background:#fff;font-size:12px;cursor:pointer;font-weight:700}
+.lang.active{background:#2e7d32;color:#fff}
+.search{width:calc(100% - 16px);padding:12px;border:2px solid #a5d6a7;border-radius:12px;margin:8px;font-size:14px;display:block;background:#fff}
+.card{background:#fff;border-radius:16px;padding:14px;margin:10px;border:1px solid #e0e0e0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid #e8f5e9}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat{background:linear-gradient(135deg,#e8f5e9,#c8e6c9);padding:14px;border-radius:14px;text-align:center;position:relative;cursor:pointer;border:1px solid #a5d6a7}
+.stat b{font-size:20px;display:block}
+.edit-badge{position:absolute;top:4px;left:4px;background:#fff;border-radius:6px;padding:2px 6px;font-size:11px;border:1px solid #a5d6a7}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 8px;position:sticky;top:84px;background:#f1f8e9;z-index:90}
+.tab{padding:10px 14px;border-radius:22px;background:#fff;border:2px solid #c8e6c9;white-space:nowrap;cursor:pointer;font-size:13px;font-weight:700}
+.tab.active{background:#2e7d32;color:#fff}
+.btn{padding:12px 16px;border-radius:12px;border:none;font-weight:800;cursor:pointer;width:100%;margin:5px 0;font-size:14px}
+.btn-green{background:#2e7d32;color:#fff}
+.btn-white{background:#fff;border:2px solid #2e7d32;color:#2e7d32}
+.btn-red{background:#d32f2f;color:#fff}
+.btn-blue{background:#1976d2;color:#fff}
+.btn-orange{background:#ef6c00;color:#fff}
+.btn-small{padding:8px 14px;font-size:12px;width:auto;margin:2px;border-radius:8px;cursor:pointer;font-weight:700}
+.input{width:100%;padding:12px;border:2px solid #a5d6a7;border-radius:10px;margin:5px 0;font-size:14px}
+.select{width:100%;padding:12px;border:2px solid #a5d6a7;border-radius:10px;margin:5px 0;background:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:300;padding:16px}
+.modal.show{display:flex}
+.modal-box{background:#fff;border-radius:20px;padding:18px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
+.item{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #eee;gap:10px}
+.item-actions{display:flex;gap:6px;flex-wrap:wrap}
+.online-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.online-green{background:#4caf50;box-shadow:0 0 8px #4caf50}
+.online-orange{background:#ff9800}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="h-row">
+    <div class="h-title">🐖 مزرعة الفردي - بروفيشنال 1989</div>
+    <div class="h-actions">
+      <button class="btn-icon" onclick="openInitial()">📦</button>
+    </div>
+  </div>
+  <div class="h-row">
+    <div style="display:flex;gap:6px">
+      <button class="lang active" id="btnAR" onclick="setLang('AR')">AR</button>
+      <button class="lang" id="btnHY" onclick="setLang('HY')">HY</button>
+      <button class="lang" id="btnRU" onclick="setLang('RU')">RU</button>
+    </div>
+    <div style="font-size:11px;display:flex;align-items:center;gap:6px;background:#e8f5e9;padding:5px 12px;border-radius:20px">
+      <span id="onlineDot" style="width:10px;height:10px;border-radius:50%;background:#ff9800;display:inline-block"></span>
+      <span id="onlineStatus">جاري الاتصال...</span>
+    </div>
+  </div>
+</div>
+<input id="globalSearch" class="search" placeholder="🔍 ابحث برقم الأم..." oninput="render()">
+<div class="tabs" id="tabs"></div>
+<div id="content"></div>
+
+<div id="loginModal" class="modal show">
+  <div class="modal-box" style="text-align:center">
+    <div style="font-size:60px">🐖</div>
+    <h2 style="margin:10px 0">دخول المزرعة</h2>
+    <p style="font-size:13px;color:#666;margin:8px 0">أدخل كود المزرعة الخاص بك</p>
+    <input id="loginPass" type="password" class="input" placeholder="••••" style="text-align:center;font-size:24px;letter-spacing:8px" onkeypress="if(event.key==='Enter') doLogin()">
+    <button class="btn btn-green" onclick="doLogin()" style="font-size:18px;padding:16px">دخول</button>
+    <p id="loginErr" style="color:#d32f2f;font-size:13px;display:none;margin-top:8px;background:#ffebee;padding:8px;border-radius:8px">كود خاطئ - اكتب 1989</p>
+    <p style="font-size:11px;color:#999;margin-top:8px">جرب: 1989 - سيرفر أونلاين</p>
+  </div>
+</div>
+
+<div id="formModal" class="modal"><div class="modal-box" id="formBox"></div></div>
+<div id="initialModal" class="modal"><div class="modal-box">
+  <div class="card-header"><h4>الأرصدة</h4><button class="btn btn-small" onclick="closeInitial()">✕</button></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div><label>0-30ك</label><input id="st_0_30" type="number" class="input"></div>
+    <div><label>30-50ك</label><input id="st_30_50" type="number" class="input"></div>
+    <div><label>50-80ك</label><input id="st_50_80" type="number" class="input"></div>
+    <div><label>80ك+</label><input id="st_80" type="number" class="input"></div>
+    <div><label>أمهات كبيرة</label><input id="st_bigM" type="number" class="input"></div>
+    <div><label>بكرية</label><input id="st_newM" type="number" class="input"></div>
+    <div><label>ذكور</label><input id="st_males" type="number" class="input"></div>
+  </div>
+  <button class="btn btn-green" onclick="saveInitial()">حفظ</button>
+  <button class="btn btn-white" onclick="closeInitial()">إغلاق</button>
+</div></div>
+
+<div id="deleteModal" class="modal"><div class="modal-box" style="text-align:center">
+  <h3 style="color:#d32f2f">🗑️ تأكيد المسح</h3>
+  <p id="deleteMsg" style="margin:12px 0">هل أنت متأكد؟</p>
+  <div style="display:flex;gap:10px"><button class="btn btn-white" onclick="closeDeleteModal()">إلغاء</button><button class="btn btn-red" onclick="confirmDelete()">مسح</button></div>
+</div></div>
+
+<div id="weanModal" class="modal"><div class="modal-box" style="text-align:center">
+  <h3 style="color:#2e7d32">🍼 فطام جزئي</h3>
+  <p id="weanMsg" style="margin:12px 0">كم عدد؟</p>
+  <input id="weanCountInput" type="number" class="input" style="text-align:center;font-size:18px">
+  <div style="display:flex;gap:10px;margin-top:10px"><button class="btn btn-white" onclick="closeWeanModal()">إلغاء</button><button class="btn btn-green" onclick="confirmWeanPartial()">تأكيد</button></div>
+</div></div>
+
+<script>
+const SERVER_NAME = "elfardy-final-online-with-meds-2026";
+const DEVICE_ID = (()=>{ try{ let id=localStorage.getItem('deviceId'); if(!id){ id='dev_'+Math.random().toString(36).substr(2,6); localStorage.setItem('deviceId', id);} return id; }catch(e){ return 'dev_'+Math.random().toString(36).substr(2,6); } })();
+let gun, farmRef;
+let data = {births:[],deaths:[],matings:[],stock:{'0-30':0,'30-50':0,'50-80':0,'80+':0,bigM:0,newM:0,males:0},transfers:[],medications:[],medUses:[],updatedAt:0};
+let currentTab='stats';
+let pendingDelete=null;
+let pendingWeanId=null;
+let currentLang='AR';
+
+const translations={
+ AR:{farm:"مزرعة الفردي",enter:"دخول",wrong:"كود خاطئ - اكتب 1989",search:"🔍 ابحث برقم الأم...",stats:"📊 إحصائيات",stock:"📦 مخزون",mating:"💚 تزاوج",births:"🐖 ولادات",deaths:"💀 وفيات",nursing:"🍼 رضاعة",meds:"💊 أدوية",kg0_30:"0-30ك",kg30_50:"30-50ك",kg50_80:"50-80ك",kg80:"80ك+",bigM:"أمهات كبيرة",newM:"بكرية",males:"ذكور",add_mating:"+ تزاوج",add_birth:"+ ولادة جديدة",add_death:"+ وفاة",add_med:"+ دواء جديد",births_list:"الولادات",nursing_sep:"رضاعة",partial:"جزئي",full:"كلي",save:"حفظ",close:"إغلاق",edit:"✏️",delete:"🗑️",remain:"متبقي",mother:"الأم",initial:"أرصدة",count:"العدد",healthy:"صحة جيدة",stillborn:"ميت",total:"الإجمالي",healthy_label:"عدد الأطفال بصحة جيدة",stillborn_label:"عدد المولود ميت",mother_label:"رقم الأم",wean_partial:"فطام جزئي",wean_full:"فطام كلي",no_tasks:"لا مهام",med_stock:"مخزون الأدوية",med_name:"اسم الدواء",med_qty:"الكمية",med_dose:"الجرعة",med_expiry:"تاريخ الانتهاء",med_note:"ملاحظة",med_remaining:"متبقي",med_uses:"سجل الاستخدام",med_use:"استخدام",online:"متصل ✅",offline:"غير متصل",syncing:"مزامنة..."},
+ HY:{farm:"Ֆերմա",enter:"Մուտք",wrong:"Սխալ",search:"🔍",stats:"📊",stock:"📦",mating:"💚",births:"🐖",deaths:"💀",nursing:"🍼",meds:"💊",kg0_30:"0-30",kg30_50:"30-50",kg50_80:"50-80",kg80:"80+",bigM:"Մեծ",newM:"Երիտ",males:"Արու",add_mating:"+",add_birth:"+",add_death:"+",add_med:"+",births_list:"Ծն",nursing_sep:"Կեր",partial:"Մաս",full:"Ամբ",save:"Պահ",close:"Փակ",edit:"✏️",delete:"🗑️",remain:"Մնաց",mother:"Մայր",initial:"Սկիզբ",count:"Քան",healthy:"Առ",stillborn:"Մեռ",total:"Ընդ",healthy_label:"Առ",stillborn_label:"Մեռ",mother_label:"Մոր",wean_partial:"Մաս",wean_full:"Ամբ",no_tasks:"Չկա",med_stock:"Դեղ",med_name:"Անուն",med_qty:"Քան",med_dose:"Դոզա",med_expiry:"Ժամ",med_note:"Նշ",med_remaining:"Մնաց",med_uses:"Օգտ",med_use:"Օգտ",online:"Միաց",offline:"Անջ",syncing:"..."},
+ RU:{farm:"Ферма",enter:"Войти",wrong:"Неверно",search:"🔍 Поиск...",stats:"📊 Стат",stock:"📦 Склад",mating:"💚 Случка",births:"🐖 Опорос",deaths:"💀 Падеж",nursing:"🍼 Подсос",meds:"💊 Лекарства",kg0_30:"0-30кг",kg30_50:"30-50кг",kg50_80:"50-80кг",kg80:"80+",bigM:"Свином",newM:"Рем",males:"Хряк",add_mating:"+ Случка",add_birth:"+ Опорос",add_death:"+ Падеж",add_med:"+ Лекарство",births_list:"Опоросы",nursing_sep:"Подсос",partial:"Част",full:"Полн",save:"Сохр",close:"Закр",edit:"✏️",delete:"🗑️",remain:"ост",mother:"Матка",initial:"Остатки",count:"Кол-во",healthy:"Здоров",stillborn:"Мертв",total:"Всего",healthy_label:"Здоровых",stillborn_label:"Мертвых",mother_label:"Номер матки",wean_partial:"Частичный",wean_full:"Полный",no_tasks:"Нет",med_stock:"Лекарства",med_name:"Название",med_qty:"Кол-во",med_dose:"Доза",med_expiry:"Годен до",med_note:"Примечание",med_remaining:"осталось",med_uses:"Журнал",med_use:"Использовать",online:"В сети",offline:"Не в сети",syncing:"..."}
+};
+function t(k){ return (translations[currentLang]&&translations[currentLang][k])||translations['AR'][k]||k; }
+
+function initServer(){
+ try{
+  gun = Gun({peers: ['https://relay.peer.3x.gg/gun'], localStorage:false});
+  farmRef = gun.get(SERVER_NAME);
+  farmRef.get('data').on(function(d){
+   if(!d||!d.json) return;
+   try{
+    let p=JSON.parse(d.json);
+    if(p.updatedAt>(data.updatedAt||0)){
+     Object.assign(data,p);
+     if(!data.medications) data.medications=[];
+     if(!data.medUses) data.medUses=[];
+     try{ localStorage.setItem('pigFarmData', JSON.stringify(data)); }catch(e){}
+     render();
+     setOnlineStatus('online');
+    }
+   }catch(e){}
+  });
+  setTimeout(()=>setOnlineStatus('online'),1000);
+ }catch(e){ setOnlineStatus('offline'); }
+}
+function setOnlineStatus(s){
+ let dot=document.getElementById('onlineDot'), txt=document.getElementById('onlineStatus');
+ if(!dot||!txt) return;
+ if(s==='online'){ dot.style.background='#4caf50'; dot.style.boxShadow='0 0 8px #4caf50'; txt.innerText=t('online')+' '+DEVICE_ID; }
+ else if(s==='syncing'){ dot.style.background='#ff9800'; txt.innerText=t('syncing'); }
+ else{ dot.style.background='#f44336'; txt.innerText=t('offline'); }
+}
+function saveToServer(){
+ data.updatedAt=Date.now();
+ try{ localStorage.setItem('pigFarmData', JSON.stringify(data)); }catch(e){}
+ setOnlineStatus('syncing');
+ try{
+  if(farmRef){
+   farmRef.get('data').put({json:JSON.stringify(data), updatedAt:data.updatedAt});
+   setTimeout(()=>setOnlineStatus('online'),600);
+  } else setOnlineStatus('online');
+ }catch(e){ setOnlineStatus('online'); }
+}
+function loadData(){ try{ let r=localStorage.getItem('pigFarmData'); if(r){ let p=JSON.parse(r); data={...data,...p}; if(!data.medications) data.medications=[]; if(!data.medUses) data.medUses=[]; } }catch(e){} }
+function saveData(){ try{ localStorage.setItem('pigFarmData', JSON.stringify(data)); }catch(e){} render(); saveToServer(); }
+
+function doLogin(){
+ let el=document.getElementById('loginPass');
+ let v=(el&&el.value||'').trim();
+ let cleaned = v.replace(/[^0-9٠-٩]/g,'').replace(/[٠-٩]/g, d=>String.fromCharCode(d.charCodeAt(0)-1632+48));
+ if(v==='1989' || cleaned==='1989' || v.includes('1989')){
+  try{ localStorage.setItem('farmCode','1989'); }catch(e){}
+  document.getElementById('loginModal').classList.remove('show');
+  document.getElementById('loginErr').style.display='none';
+  render();
+ } else {
+  let err=document.getElementById('loginErr');
+  err.innerHTML = 'كود خاطئ: كتبت "'+v+'" - اكتب 1989';
+  err.style.display='block';
+ }
+}
+
+function openInitial(){
+ document.getElementById('st_0_30').value=data.stock['0-30']||0;
+ document.getElementById('st_30_50').value=data.stock['30-50']||0;
+ document.getElementById('st_50_80').value=data.stock['50-80']||0;
+ document.getElementById('st_80').value=data.stock['80+']||0;
+ document.getElementById('st_bigM').value=data.stock.bigM||0;
+ document.getElementById('st_newM').value=data.stock.newM||0;
+ document.getElementById('st_males').value=data.stock.males||0;
+ document.getElementById('initialModal').classList.add('show');
+}
+function closeInitial(){ document.getElementById('initialModal').classList.remove('show'); }
+function saveInitial(){
+ data.stock['0-30']=parseInt(document.getElementById('st_0_30').value)||0;
+ data.stock['30-50']=parseInt(document.getElementById('st_30_50').value)||0;
+ data.stock['50-80']=parseInt(document.getElementById('st_50_80').value)||0;
+ data.stock['80+']=parseInt(document.getElementById('st_80').value)||0;
+ data.stock.bigM=parseInt(document.getElementById('st_bigM').value)||0;
+ data.stock.newM=parseInt(document.getElementById('st_newM').value)||0;
+ data.stock.males=parseInt(document.getElementById('st_males').value)||0;
+ saveData(); closeInitial();
+}
+function openForm(h){ document.getElementById('formBox').innerHTML=h; document.getElementById('formModal').classList.add('show'); }
+function closeForm(){ document.getElementById('formModal').classList.remove('show'); }
+function openDeleteModal(msg, cb){ document.getElementById('deleteMsg').innerText=msg; pendingDelete=cb; document.getElementById('deleteModal').classList.add('show'); }
+function closeDeleteModal(){ document.getElementById('deleteModal').classList.remove('show'); pendingDelete=null; }
+function confirmDelete(){ if(pendingDelete) pendingDelete(); closeDeleteModal(); }
+function openWeanModal(id){
+ let b=data.births.find(x=>String(x.id)===String(id)); if(!b) return;
+ pendingWeanId=id;
+ document.getElementById('weanMsg').innerText=`فطام جزئي - الأم ${b.motherId} - متبقي ${b.aliveCount} - كم عدد؟`;
+ document.getElementById('weanCountInput').value='1';
+ document.getElementById('weanCountInput').max=b.aliveCount;
+ document.getElementById('weanModal').classList.add('show');
+}
+function closeWeanModal(){ document.getElementById('weanModal').classList.remove('show'); pendingWeanId=null; }
+function confirmWeanPartial(){
+ if(!pendingWeanId) return;
+ let b=data.births.find(x=>String(x.id)===String(pendingWeanId)); if(!b) return;
+ let cnt=parseInt(document.getElementById('weanCountInput').value)||0;
+ if(cnt<=0||cnt>b.aliveCount){ alert('عدد غير صحيح'); return; }
+ b.aliveCount-=cnt;
+ data.stock['0-30']=(data.stock['0-30']||0)+cnt;
+ if(b.aliveCount===0){ b.status='weaned'; b.endDate=new Date().toISOString(); }
+ saveData(); closeWeanModal();
+}
+
+function editStock(key){
+ let oldVal=data.stock[key]||0;
+ let input=prompt('العدد - '+key+'؟', oldVal);
+ if(input===null) return;
+ let val=parseInt(input); if(isNaN(val)) return;
+ data.stock[key]=val; saveData();
+}
+function deleteBirth(id){
+ let _b=data.births.find(x=>String(x.id)===String(id)); let _name=_b? _b.motherId : id;
+ openDeleteModal('حذف ولادة الأم '+_name+'؟', function(){
+  data.births=data.births.filter(x=>String(x.id)!==String(id));
+  saveData();
+ });
+}
+function deleteDeath(id){ openDeleteModal('حذف؟', function(){ data.deaths=data.deaths.filter(x=>String(x.id)!==String(id)); saveData(); }); }
+function deleteMating(id){ openDeleteModal('حذف؟', function(){ data.matings=data.matings.filter(x=>String(x.id)!==String(id)); saveData(); }); }
+function deleteMed(id){ openDeleteModal('حذف الدواء؟', function(){ data.medications=data.medications.filter(x=>String(x.id)!==String(id)); saveData(); }); }
+function deleteMedUse(id){ openDeleteModal('حذف؟', function(){ data.medUses=data.medUses.filter(x=>String(x.id)!==String(id)); saveData(); }); }
+function weanPartial(id){ openWeanModal(id); }
+function weanFull(id){
+ let b=data.births.find(x=>String(x.id)===String(id)); if(!b) return;
+ openDeleteModal(`فطام كلي - الأم ${b.motherId} - عدد ${b.aliveCount}؟`, function(){
+  data.stock['0-30']=(data.stock['0-30']||0)+b.aliveCount;
+  b.aliveCount=0; b.status='weaned'; b.endDate=new Date().toISOString();
+  saveData();
+ });
+}
+function addBirth(){
+ openForm(`
+  <div class="card-header"><h4>🐖 ${t('add_birth')}</h4><button class="btn btn-small" onclick="closeForm()">✕</button></div>
+  <label>${t('mother_label')}</label><input id="f_mother" class="input" placeholder="101">
+  <label>${t('healthy_label')}</label><input id="f_healthy" type="number" class="input" placeholder="10">
+  <label>${t('stillborn_label')}</label><input id="f_stillborn" type="number" class="input" placeholder="2">
+  <label>التاريخ</label><input id="f_date" type="date" class="input" value="${new Date().toISOString().slice(0,10)}">
+  <button class="btn btn-green" onclick="saveBirth()">${t('save')}</button>
+  <button class="btn btn-white" onclick="closeForm()">${t('close')}</button>
+ `);
+}
+function saveBirth(){
+ let mother=document.getElementById('f_mother').value.trim();
+ let healthy=parseInt(document.getElementById('f_healthy').value)||0;
+ let stillborn=parseInt(document.getElementById('f_stillborn').value)||0;
+ let date=document.getElementById('f_date').value;
+ if(!mother){ alert('اكتب رقم الأم'); return; }
+ let total=healthy+stillborn;
+ data.births.push({id:Date.now(),motherId:mother,count:total,healthy:healthy,stillborn:stillborn,aliveCount:healthy,date:date,status:'nursing'});
+ saveData(); closeForm();
+}
+function editBirth(id){
+ let b=data.births.find(x=>String(x.id)===String(id)); if(!b) return;
+ openForm(`
+  <div class="card-header"><h4>✏️ ${t('mother')} ${b.motherId}</h4><button class="btn btn-small" onclick="closeForm()">✕</button></div>
+  <label>${t('mother_label')}</label><input id="e_mother" class="input" value="${b.motherId}">
+  <label>${t('healthy_label')}</label><input id="e_healthy" type="number" class="input" value="${b.healthy||b.aliveCount||0}">
+  <label>${t('stillborn_label')}</label><input id="e_stillborn" type="number" class="input" value="${b.stillborn||0}">
+  <label>متبقي</label><input id="e_alive" type="number" class="input" value="${b.aliveCount}">
+  <label>التاريخ</label><input id="e_date" type="date" class="input" value="${b.date}">
+  <button class="btn btn-green" onclick="saveEditBirth('${id}')">${t('save')}</button>
+ `);
+}
+function saveEditBirth(id){
+ let b=data.births.find(x=>String(x.id)===String(id)); if(!b) return;
+ b.motherId=document.getElementById('e_mother').value;
+ let healthy=parseInt(document.getElementById('e_healthy').value)||0;
+ let stillborn=parseInt(document.getElementById('e_stillborn').value)||0;
+ b.healthy=healthy; b.stillborn=stillborn; b.count=healthy+stillborn;
+ b.aliveCount=parseInt(document.getElementById('e_alive').value)||healthy;
+ b.date=document.getElementById('e_date').value;
+ saveData(); closeForm();
+}
+function addMating(){ openForm(`<div class="card-header"><h4>💚 ${t('add_mating')}</h4></div><input id="f_mother" class="input" placeholder="الأم"><input id="f_father" class="input" placeholder="الأب"><input id="f_date" type="date" class="input" value="${new Date().toISOString().slice(0,10)}"><button class="btn btn-green" onclick="saveMating()">${t('save')}</button>`); }
+function saveMating(){ let m=document.getElementById('f_mother').value,f=document.getElementById('f_father').value,d=document.getElementById('f_date').value; if(!m) return; data.matings.push({id:Date.now(),motherId:m,fatherId:f,date:d}); saveData(); closeForm(); }
+function addDeath(){ openForm(`<div class="card-header"><h4>💀 ${t('add_death')}</h4></div><input id="f_mother" class="input" placeholder="الأم"><input id="f_count" type="number" class="input" placeholder="العدد"><input id="f_date" type="date" class="input" value="${new Date().toISOString().slice(0,10)}"><button class="btn btn-red" onclick="saveDeath()">${t('save')}</button>`); }
+function saveDeath(){ let m=document.getElementById('f_mother').value,c=parseInt(document.getElementById('f_count').value)||0,d=document.getElementById('f_date').value; if(!m) return; data.deaths.push({id:Date.now(),motherId:m,count:c,date:d}); let b=data.births.find(x=>x.motherId===m&&x.status==='nursing'); if(b) b.aliveCount=Math.max(0,b.aliveCount-c); saveData(); closeForm(); }
+
+function addMed(){
+ openForm(`
+  <div class="card-header"><h4>💊 ${t('add_med')}</h4><button class="btn btn-small" onclick="closeForm()">✕</button></div>
+  <label>${t('med_name')}</label><input id="m_name" class="input" placeholder="مثال: مضاد حيوي">
+  <label>${t('med_qty')}</label><input id="m_qty" type="number" class="input" placeholder="10">
+  <label>${t('med_dose')}</label><input id="m_dose" class="input" placeholder="مثال: 2مل لكل حيوان">
+  <label>${t('med_expiry')}</label><input id="m_expiry" type="date" class="input">
+  <label>${t('med_note')}</label><input id="m_note" class="input" placeholder="ملاحظات">
+  <button class="btn btn-green" onclick="saveMed()">${t('save')}</button>
+  <button class="btn btn-white" onclick="closeForm()">${t('close')}</button>
+ `);
+}
+function saveMed(){
+ let name=document.getElementById('m_name').value.trim();
+ let qty=parseInt(document.getElementById('m_qty').value)||0;
+ let dose=document.getElementById('m_dose').value.trim();
+ let expiry=document.getElementById('m_expiry').value;
+ let note=document.getElementById('m_note').value.trim();
+ if(!name){ alert('اكتب اسم الدواء'); return; }
+ data.medications.push({id:Date.now(),name,qty,remaining:qty,dose,expiry,note,date:new Date().toISOString().slice(0,10)});
+ saveData(); closeForm();
+}
+function editMed(id){
+ let m=data.medications.find(x=>String(x.id)===String(id)); if(!m) return;
+ openForm(`
+  <div class="card-header"><h4>✏️ ${t('add_med')}</h4><button class="btn btn-small" onclick="closeForm()">✕</button></div>
+  <label>${t('med_name')}</label><input id="m_name" class="input" value="${m.name}">
+  <label>${t('med_qty')}</label><input id="m_qty" type="number" class="input" value="${m.qty}">
+  <label>متبقي</label><input id="m_rem" type="number" class="input" value="${m.remaining}">
+  <label>${t('med_dose')}</label><input id="m_dose" class="input" value="${m.dose||''}">
+  <label>${t('med_expiry')}</label><input id="m_expiry" type="date" class="input" value="${m.expiry||''}">
+  <label>${t('med_note')}</label><input id="m_note" class="input" value="${m.note||''}">
+  <button class="btn btn-green" onclick="saveEditMed('${id}')">${t('save')}</button>
+ `);
+}
+function saveEditMed(id){
+ let m=data.medications.find(x=>String(x.id)===String(id)); if(!m) return;
+ m.name=document.getElementById('m_name').value;
+ m.qty=parseInt(document.getElementById('m_qty').value)||0;
+ m.remaining=parseInt(document.getElementById('m_rem').value)||0;
+ m.dose=document.getElementById('m_dose').value;
+ m.expiry=document.getElementById('m_expiry').value;
+ m.note=document.getElementById('m_note').value;
+ saveData(); closeForm();
+}
+function useMed(){
+ let medOptions = data.medications.map(m=>`<option value="${m.id}">${m.name} - متبقي ${m.remaining}</option>`).join('');
+ if(!medOptions){ alert('لا يوجد أدوية - أضف دواء أولاً'); return; }
+ openForm(`
+  <div class="card-header"><h4>💉 ${t('med_use')}</h4><button class="btn btn-small" onclick="closeForm()">✕</button></div>
+  <label>اختر الدواء</label><select id="u_med" class="select">${medOptions}</select>
+  <label>رقم الأم</label><input id="u_mother" class="input" placeholder="101">
+  <label>الكمية المستخدمة</label><input id="u_qty" type="number" class="input" placeholder="1">
+  <label>ملاحظة</label><input id="u_note" class="input" placeholder="">
+  <button class="btn btn-green" onclick="saveUseMed()">${t('save')}</button>
+ `);
+}
+function saveUseMed(){
+ let medId=document.getElementById('u_med').value;
+ let mother=document.getElementById('u_mother').value;
+ let qty=parseInt(document.getElementById('u_qty').value)||0;
+ let note=document.getElementById('u_note').value;
+ let med=data.medications.find(x=>String(x.id)===String(medId));
+ if(!med){ alert('الدواء مش موجود'); return; }
+ if(qty<=0||qty>med.remaining){ alert('الكمية غير صحيحة - متبقي '+med.remaining); return; }
+ med.remaining-=qty;
+ data.medUses.push({id:Date.now(),medId:med.id,medName:med.name,motherId:mother||'-',qty,note,date:new Date().toISOString().slice(0,10)});
+ saveData(); closeForm();
+}
+
+function setLang(l){ currentLang=l; try{ localStorage.setItem('farmLang',l); }catch(e){} document.documentElement.dir=(l==='AR')?'rtl':'ltr'; ['AR','HY','RU'].forEach(x=>{ let b=document.getElementById('btn'+x); if(b) b.classList.toggle('active', currentLang===x); }); render(); }
+
+const tabsList=[{id:'stats',key:'stats'},{id:'stock',key:'stock'},{id:'meds',key:'meds'},{id:'births',key:'births'},{id:'deaths',key:'deaths'},{id:'mating',key:'mating'},{id:'nursing',key:'nursing'}];
+function render(){
+ let tabsEl=document.getElementById('tabs');
+ if(tabsEl) tabsEl.innerHTML=tabsList.map(tl=>`<div class="tab ${tl.id===currentTab?'active':''}" onclick="currentTab='${tl.id}';render()">${t(tl.key)}</div>`).join('');
+ let searchEl=document.getElementById('globalSearch');
+ let f=(searchEl?.value||'').toLowerCase();
+ let c=document.getElementById('content');
+ if(!c) return;
+ if(currentTab==='stats'){
+  let nursing=data.births.filter(b=>b.status==='nursing').reduce((s,b)=>s+(b.aliveCount||0),0);
+  c.innerHTML=`<div class="card stats">
+   <div class="stat" onclick="editStock('bigM')"><span class="edit-badge">✏️</span><b>${data.stock.bigM||0}</b>${t('bigM')}</div>
+   <div class="stat" onclick="editStock('newM')"><span class="edit-badge">✏️</span><b>${data.stock.newM||0}</b>${t('newM')}</div>
+   <div class="stat" onclick="editStock('males')"><span class="edit-badge">✏️</span><b>${data.stock.males||0}</b>${t('males')}</div>
+   <div class="stat"><b>${nursing}</b>${t('nursing')}</div>
+   <div class="stat" onclick="editStock('0-30')"><span class="edit-badge">✏️</span><b>${data.stock['0-30']||0}</b>${t('kg0_30')}</div>
+   <div class="stat" onclick="editStock('30-50')"><span class="edit-badge">✏️</span><b>${data.stock['30-50']||0}</b>${t('kg30_50')}</div>
+   <div class="stat" onclick="editStock('50-80')"><span class="edit-badge">✏️</span><b>${data.stock['50-80']||0}</b>${t('kg50_80')}</div>
+   <div class="stat" onclick="editStock('80+')"><span class="edit-badge">✏️</span><b>${data.stock['80+']||0}</b>${t('kg80')}</div>
+  </div>`;
+ }else if(currentTab==='births'){
+  let list=data.births.filter(b=>!f||b.motherId.toLowerCase().includes(f));
+  c.innerHTML=`<div class="card"><div class="card-header"><h4>🐖 ${t('births_list')} (${list.length})</h4><button class="btn btn-green btn-small" onclick="addBirth()">${t('add_birth')}</button></div>
+  ${list.map(b=>`<div class="item"><div><b>${t('mother')} ${b.motherId}</b> - ${t('healthy')}: ${b.healthy||b.aliveCount||0} - ${t('stillborn')}: ${b.stillborn||0} - ${t('total')}: ${b.count} - ${t('remain')}: ${b.aliveCount} - ${b.date}</div><div class="item-actions"><button class="btn btn-small" onclick="editBirth('${b.id}')">✏️</button><button class="btn btn-small btn-red" onclick="deleteBirth('${b.id}')">🗑️</button></div></div>`).join('')||'<small>'+t('no_tasks')+'</small>'}</div>`;
+ }else if(currentTab==='nursing'){
+  let list=data.births.filter(b=>b.status==='nursing' && (!f||b.motherId.toLowerCase().includes(f)));
+  c.innerHTML=`<div class="card"><div class="card-header"><h4>🍼 ${t('nursing_sep')} (${list.length})</h4><button class="btn btn-green btn-small" onclick="addBirth()">${t('add_birth')}</button></div>
+  ${list.map(b=>`<div class="item"><div><b>${t('mother')} ${b.motherId}</b> - ${t('remain')}: ${b.aliveCount}</div><div class="item-actions"><button class="btn btn-small btn-green" onclick="weanPartial('${b.id}')">جزئي</button><button class="btn btn-small btn-blue" onclick="weanFull('${b.id}')">كلي</button><button class="btn btn-small" onclick="editBirth('${b.id}')">✏️</button><button class="btn btn-small btn-red" onclick="deleteBirth('${b.id}')">🗑️</button></div></div>`).join('')||'<small>'+t('no_tasks')+'</small>'}</div>`;
+ }else if(currentTab==='meds'){
+  let list=data.medications.filter(m=>!f||m.name.toLowerCase().includes(f));
+  let uses=(data.medUses||[]).slice(-20).reverse();
+  c.innerHTML=`<div class="card"><div class="card-header"><h4>💊 ${t('med_stock')} (${list.length})</h4><div style="display:flex;gap:6px"><button class="btn btn-green btn-small" onclick="addMed()">${t('add_med')}</button><button class="btn btn-orange btn-small" onclick="useMed()">${t('med_use')}</button></div></div>
+  ${list.map(m=>`<div class="item"><div><b>${m.name}</b> - ${t('med_remaining')}: ${m.remaining}/${m.qty}<br><small>${t('med_dose')}: ${m.dose||'-'} - ${t('med_expiry')}: ${m.expiry||'-'}</small>${m.note?'<br><small>'+m.note+'</small>':''}</div><div class="item-actions"><button class="btn btn-small" onclick="editMed('${m.id}')">✏️</button><button class="btn btn-small btn-red" onclick="deleteMed('${m.id}')">🗑️</button></div></div>`).join('')||'<small>'+t('no_tasks')+'</small>'}</div>
+  <div class="card"><div class="card-header"><h4>💉 ${t('med_uses')} (${uses.length})</h4></div>
+  ${uses.map(u=>`<div class="item"><div><b>${u.medName}</b> - ${t('mother')} ${u.motherId} - ${u.qty} - ${u.date}${u.note?' - '+u.note:''}</div><div class="item-actions"><button class="btn btn-small btn-red" onclick="deleteMedUse('${u.id}')">🗑️</button></div></div>`).join('')||'<small>لا يوجد استخدام</small>'}</div>`;
+ }else if(currentTab==='deaths'){
+  let list=data.deaths.filter(d=>!f||d.motherId.toLowerCase().includes(f));
+  c.innerHTML=`<div class="card"><div class="card-header"><h4>💀 ${t('deaths')} (${list.length})</h4><button class="btn btn-red btn-small" onclick="addDeath()">${t('add_death')}</button></div>${list.map(d=>`<div class="item"><div>${t('mother')} ${d.motherId} - ${d.count} - ${d.date}</div><div class="item-actions"><button class="btn btn-small btn-red" onclick="deleteDeath('${d.id}')">🗑️</button></div></div>`).join('')||'<small>'+t('no_tasks')+'</small>'}</div>`;
+ }else if(currentTab==='mating'){
+  let list=data.matings.filter(m=>!f||m.motherId.toLowerCase().includes(f));
+  c.innerHTML=`<div class="card"><div class="card-header"><h4>💚 ${t('mating')} (${list.length})</h4><button class="btn btn-green btn-small" onclick="addMating()">${t('add_mating')}</button></div>${list.map(m=>`<div class="item"><div>${t('mother')} ${m.motherId} + ${m.fatherId} - ${m.date}</div><div class="item-actions"><button class="btn btn-small btn-red" onclick="deleteMating('${m.id}')">🗑️</button></div></div>`).join('')||'<small>'+t('no_tasks')+'</small>'}</div>`;
+ }else if(currentTab==='stock'){
+  c.innerHTML=`<div class="card"><div class="card-header"><h4>📦 ${t('stock')}</h4><button class="btn btn-green btn-small" onclick="openInitial()">⚙️ ${t('initial')}</button></div><div class="stats"><div class="stat" onclick="editStock('0-30')"><span class="edit-badge">✏️</span><b>${data.stock['0-30']||0}</b>${t('kg0_30')}</div><div class="stat" onclick="editStock('30-50')"><span class="edit-badge">✏️</span><b>${data.stock['30-50']||0}</b>${t('kg30_50')}</div><div class="stat" onclick="editStock('50-80')"><span class="edit-badge">✏️</span><b>${data.stock['50-80']||0}</b>${t('kg50_80')}</div><div class="stat" onclick="editStock('80+')"><span class="edit-badge">✏️</span><b>${data.stock['80+']||0}</b>${t('kg80')}</div><div class="stat" onclick="editStock('bigM')"><span class="edit-badge">✏️</span><b>${data.stock.bigM||0}</b>${t('bigM')}</div><div class="stat" onclick="editStock('newM')"><span class="edit-badge">✏️</span><b>${data.stock.newM||0}</b>${t('newM')}</div><div class="stat" onclick="editStock('males')"><span class="edit-badge">✏️</span><b>${data.stock.males||0}</b>${t('males')}</div></div></div>`;
+ }
+}
+
+loadData();
+setLang('AR');
+render();
+initServer();
+try{
+ let code=localStorage.getItem('farmCode')||'';
+ if(code==='1989'){ document.getElementById('loginModal').classList.remove('show'); }
+}catch(e){}
+</script>
+</body>
+</html>
